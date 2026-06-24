@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lifecare Hospital Reception & Queue Management</title>
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- ================== SECURE LOGIN OVERLAY ================== -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fa-solid fa-hospital-user login-logo"></i>
+                <h2 class="login-title">Lifecare System</h2>
+                <p class="login-subtitle">Hospital Reception & Queue Portal</p>
+            </div>
+            
+            <form id="login-form">
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                    <div class="form-group">
+                        <label for="login-username">Username <span style="color: var(--danger);">*</span></label>
+                        <input type="text" id="login-username" placeholder="e.g. receptionist" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password <span style="color: var(--danger);">*</span></label>
+                        <input type="password" id="login-password" placeholder="••••••••" required>
+                    </div>
+                    <div id="login-error-msg" style="color: var(--danger); font-size: 0.8rem; font-weight: 600; text-align: center; display: none;">
+                        Invalid username or password
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 8px;">
+                        <i class="fa-solid fa-right-to-bracket"></i> Login Securely
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================== MAIN APP CONTAINER ================== -->
+    <div class="app-container">
+        
+        <!-- TOP NAVIGATION BAR -->
+        <header class="top-navbar">
+            <div class="nav-brand">
+                <img id="nav-brand-logo" style="max-height: 32px; max-width: 120px; object-fit: contain; display: none;">
+                <i class="fa-solid fa-house-medical" id="nav-brand-default-icon"></i>
+                <span>Lifecare Portal</span>
+            </div>
+            
+            <nav class="nav-menu-container">
+                <ul class="navbar-menu">
+                    <li class="menu-item active" onclick="switchTab('dashboard')">
+                        <i class="fa-solid fa-chart-line"></i><span>Dashboard</span>
+                    </li>
+                    <li class="menu-item" onclick="switchTab('patients')">
+                        <i class="fa-solid fa-hospital-user"></i><span>Patients</span>
+                    </li>
+                    <li class="menu-item" onclick="switchTab('appointments')">
+                        <i class="fa-solid fa-calendar-check"></i><span>Appointments</span>
+                    </li>
+                    <li class="menu-item" onclick="switchTab('tokens')">
+                        <i class="fa-solid fa-ticket-simple"></i><span>Queue & Tokens</span>
+                    </li>
+                    <li class="menu-item" onclick="switchTab('billing')">
+                        <i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span>
+                    </li>
+                    <li class="menu-item" onclick="switchTab('visitors')">
+                        <i class="fa-solid fa-id-card-clip"></i><span>Visitors</span>
+                    </li>
+                    <li class="admin-only" style="display: none;">
+                        <ul class="navbar-menu-admin">
+                            <li class="menu-item" onclick="switchTab('logs')">
+                                <i class="fa-solid fa-clock-rotate-left"></i><span>Logs</span>
+                            </li>
+                            <li class="menu-item" onclick="switchTab('settings')">
+                                <i class="fa-solid fa-gears"></i><span>Settings</span>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="nav-controls">
+                <button class="theme-toggle" id="theme-btn" title="Toggle Dark/Light Mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <div class="notification-bell" id="voice-indicator" title="Queue Calling Voice Synthesis Ready">
+                    <i class="fa-solid fa-volume-high" style="color: var(--success);"></i>
+                </div>
+                
+                <div class="nav-user">
+                    <div class="user-avatar" id="avatar-letters">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="user-display-name">Administrator</div>
+                        <div class="user-role" id="user-display-role">Admin</div>
+                    </div>
+                    <div class="user-actions">
+                        <button class="btn-logout" title="Change Password" onclick="openChangePasswordModal()" style="color: var(--primary);">
+                            <i class="fa-solid fa-key"></i>
+                        </button>
+                        <button class="btn-logout" title="Log out" onclick="logout()">
+                            <i class="fa-solid fa-power-off"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN WINDOW -->
+        <main class="main-content">
+
+            <!-- APP CONTENT BODY -->
+            <div class="content-body">
+                <div class="content-header">
+                    <h1 id="page-title-heading">Dashboard</h1>
+                </div>
+
+                <!-- 1. DASHBOARD VIEW -->
+                <section id="dashboard-view" class="page-section active">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-info">
+                                <span class="stat-label">Total Patients</span>
+                                <span class="stat-value" id="stat-patients">0</span>
+                                <span class="stat-desc">Registered in database</span>
+                            </div>
+                            <div class="stat-icon primary">
+                                <i class="fa-solid fa-user-group"></i>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info">
+                                <span class="stat-label">Pending Appointments</span>
+                                <span class="stat-value" id="stat-appointments">0</span>
+                                <span class="stat-desc">Awaiting doctor attention</span>
+                            </div>
+                            <div class="stat-icon accent">
+                                <i class="fa-solid fa-stethoscope"></i>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info">
+                                <span class="stat-label">Active Tokens</span>
+                                <span class="stat-value" id="stat-tokens">0</span>
+                                <span class="stat-desc">Currently in queue</span>
+                            </div>
+                            <div class="stat-icon success">
+                                <i class="fa-solid fa-spinner fa-spin"></i>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info">
+                                <span class="stat-label">Daily Revenue</span>
+                                <span class="stat-value" id="stat-revenue">$0.00</span>
+                                <span class="stat-desc">Invoiced payments received</span>
+                            </div>
+                            <div class="stat-icon danger">
+                                <i class="fa-solid fa-sack-dollar"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <!-- Left Side: Queue Graph & Quick Queue Status -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title"><i class="fa-solid fa-hospital-user"></i> Department Load (Queue Tokens Issued)</h3>
+                            </div>
+                            <div class="chart-container" id="dashboard-chart">
+                                <!-- Bars will be dynamically generated by JS -->
+                            </div>
+                        </div>
+                        
+                        <!-- Right Side: Visitor Logs Overview & Fast Action -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title"><i class="fa-solid fa-id-card-clip"></i> Visitor Overview</h3>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 16px;">
+                                <div class="stat-card" style="padding: 16px; border: none; background: var(--bg-primary);">
+                                    <div class="stat-info">
+                                        <span class="stat-label">Active Visitors</span>
+                                        <span class="stat-value" id="stat-visitors" style="font-size: 1.5rem;">0</span>
+                                    </div>
+                                    <i class="fa-solid fa-eye" style="font-size: 1.5rem; color: var(--accent);"></i>
+                                </div>
+                                <button class="btn btn-accent" onclick="openNewVisitorModal()">
+                                    <i class="fa-solid fa-user-plus"></i> Register New Visitor
+                                </button>
+                                <button class="btn btn-primary" onclick="switchTab('tokens')">
+                                    <i class="fa-solid fa-ticket-simple"></i> View Active Queue Board
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity (Logs Preview) -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> System Activity Logs (Recent Events)</h3>
+                            <button class="btn btn-secondary btn-sm admin-only" onclick="switchTab('logs')">View Full Audit Log</button>
+                        </div>
+                        <ul class="activity-list" id="dashboard-recent-logs">
+                            <!-- Populated dynamically -->
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- 2. PATIENTS DIRECTORY VIEW -->
+                <section id="patients-view" class="page-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-users"></i> Registered Patients Directory</h3>
+                            <button class="btn btn-primary btn-sm" onclick="openNewPatientModal()">
+                                <i class="fa-solid fa-user-plus"></i> Register New Patient
+                            </button>
+                        </div>
+                        
+                        <div class="search-filter-bar">
+                            <div class="search-input-wrapper">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="patient-search-input" placeholder="Search patients by name, contact or age..." onkeyup="filterPatientsTable()">
+                            </div>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Patient ID</th>
+                                        <th>Full Name</th>
+                                        <th>Age / Gender</th>
+                                        <th>Blood Type</th>
+                                        <th>Contact Number</th>
+                                        <th>Registration Date</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="patients-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. APPOINTMENTS VIEW -->
+                <section id="appointments-view" class="page-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-calendar-days"></i> Doctor Appointment Scheduler</h3>
+                            <button class="btn btn-primary btn-sm" onclick="openNewAppointmentModal()">
+                                <i class="fa-solid fa-calendar-plus"></i> Book Appointment
+                            </button>
+                        </div>
+
+                        <div class="search-filter-bar">
+                            <div class="search-input-wrapper">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="appointment-search-input" placeholder="Search by patient, doctor, or department..." onkeyup="filterAppointmentsTable()">
+                            </div>
+                            <select id="appointment-filter-status" onchange="filterAppointmentsTable()">
+                                <option value="">All Statuses</option>
+                                <option value="Scheduled">Scheduled</option>
+                                <option value="Checked-In">Checked-In</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Appt ID</th>
+                                        <th>Patient Details</th>
+                                        <th>Doctor & Department</th>
+                                        <th>Scheduled Date/Time</th>
+                                        <th>Status</th>
+                                        <th style="text-align: right;">Queue Action</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="appointments-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. QUEUE & TOKEN MANAGEMENT VIEW -->
+                <section id="tokens-view" class="page-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-ticket-simple"></i> Live Queue Token System</h3>
+                            <button class="btn btn-accent btn-sm" onclick="openWalkinTokenModal()">
+                                <i class="fa-solid fa-walking"></i> Walk-In Token Generator
+                            </button>
+                        </div>
+
+                        <!-- Live Queue Board Columns -->
+                        <div class="queue-board-grid">
+                            <!-- Waiting List -->
+                            <div class="queue-column">
+                                <div class="queue-column-header">
+                                    <span class="queue-column-title" style="color: var(--primary);"><i class="fa-solid fa-users-viewfinder"></i> Waiting</span>
+                                    <span class="queue-badge badge-info" id="queue-count-waiting">0</span>
+                                </div>
+                                <div class="queue-cards-list" id="queue-list-waiting">
+                                    <!-- Dynamic elements -->
+                                </div>
+                            </div>
+                            
+                            <!-- Calling (Speaker Notification Status) -->
+                            <div class="queue-column">
+                                <div class="queue-column-header">
+                                    <span class="queue-column-title" style="color: var(--warning);"><i class="fa-solid fa-bullhorn animate-pulse"></i> Calling</span>
+                                    <span class="queue-badge badge-warning" id="queue-count-calling">0</span>
+                                </div>
+                                <div class="queue-cards-list" id="queue-list-calling">
+                                    <!-- Dynamic elements -->
+                                </div>
+                            </div>
+
+                            <!-- In Consultation -->
+                            <div class="queue-column">
+                                <div class="queue-column-header">
+                                    <span class="queue-column-title" style="color: var(--accent);"><i class="fa-solid fa-stethoscope"></i> In Consultation</span>
+                                    <span class="queue-badge badge-success" id="queue-count-consulting">0</span>
+                                </div>
+                                <div class="queue-cards-list" id="queue-list-consulting">
+                                    <!-- Dynamic elements -->
+                                </div>
+                            </div>
+
+                            <!-- Billing & Cash Out -->
+                            <div class="queue-column">
+                                <div class="queue-column-header">
+                                    <span class="queue-column-title" style="color: var(--danger);"><i class="fa-solid fa-cash-register"></i> Awaiting Bill</span>
+                                    <span class="queue-badge badge-danger" id="queue-count-billing">0</span>
+                                </div>
+                                <div class="queue-cards-list" id="queue-list-billing">
+                                    <!-- Dynamic elements -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. BILLING & PAYMENTS VIEW -->
+                <section id="billing-view" class="page-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-file-invoice-dollar"></i> Invoice & Consultation Billing</h3>
+                            <button class="btn btn-primary btn-sm" onclick="openNewBillingModal()">
+                                <i class="fa-solid fa-file-circle-plus"></i> Create New Invoice
+                            </button>
+                        </div>
+
+                        <div class="search-filter-bar">
+                            <div class="search-input-wrapper">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="billing-search-input" placeholder="Search by Invoice ID or Patient Name..." onkeyup="filterBillingTable()">
+                            </div>
+                            <select id="billing-filter-status" onchange="filterBillingTable()">
+                                <option value="">All Payments</option>
+                                <option value="Paid">Paid</option>
+                                <option value="Unpaid">Unpaid</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Invoice ID</th>
+                                        <th>Patient Details</th>
+                                        <th>Total Invoice Amount</th>
+                                        <th>Payment Status</th>
+                                        <th>Payment Type</th>
+                                        <th>Invoice Date</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="billing-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. VISITOR MANAGER VIEW -->
+                <section id="visitors-view" class="page-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-id-card-clip"></i> Hospital Visitor Logbook</h3>
+                            <button class="btn btn-primary btn-sm" onclick="openNewVisitorModal()">
+                                <i class="fa-solid fa-user-plus"></i> Register Visitor
+                            </button>
+                        </div>
+
+                        <div class="search-filter-bar">
+                            <div class="search-input-wrapper">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="visitor-search-input" placeholder="Search visitors by name, pass number, or visited patient..." onkeyup="filterVisitorsTable()">
+                            </div>
+                            <select id="visitor-filter-status" onchange="filterVisitorsTable()">
+                                <option value="">All Statuses</option>
+                                <option value="In Hospital">In Hospital</option>
+                                <option value="Checked Out">Checked Out</option>
+                            </select>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Pass #</th>
+                                        <th>Visitor Details</th>
+                                        <th>Visited Patient</th>
+                                        <th>Relationship & Purpose</th>
+                                        <th>Entry Date/Time</th>
+                                        <th>Exit Date/Time</th>
+                                        <th>Status</th>
+                                        <th style="text-align: right;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="visitors-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. ACTIVITY LOGS VIEW (ADMIN ONLY) -->
+                <section id="logs-view" class="page-section">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Security & Operation Audit Logs</h3>
+                            <button class="btn btn-danger btn-sm" onclick="clearActivityLogs()">
+                                <i class="fa-solid fa-trash-can"></i> Purge Logs
+                            </button>
+                        </div>
+
+                        <div class="search-filter-bar">
+                            <div class="search-input-wrapper">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="logs-search-input" placeholder="Filter audit logs by operator, actions, or timestamps..." onkeyup="filterLogsTable()">
+                            </div>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>User Operator</th>
+                                        <th>System Role</th>
+                                        <th>Action Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="logs-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. SYSTEM SETTINGS VIEW (ADMIN ONLY) -->
+                <section id="settings-view" class="page-section">
+                    <div class="settings-container">
+                        
+                        <!-- Left Sub-Navigation Menu -->
+                        <aside class="settings-menu-sidebar">
+                            <ul class="settings-menu">
+                                <li class="settings-menu-item active" onclick="switchSettingsTab('general')">
+                                    <i class="fa-solid fa-sliders"></i><span>General Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('hospital')">
+                                    <i class="fa-solid fa-hospital"></i><span>Hospital Information</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('users')">
+                                    <i class="fa-solid fa-users-gear"></i><span>User Management</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('roles')">
+                                    <i class="fa-solid fa-user-shield"></i><span>Roles & Permissions</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('departments')">
+                                    <i class="fa-solid fa-network-wired"></i><span>Department Management</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('doctors')">
+                                    <i class="fa-solid fa-user-doctor"></i><span>Doctor Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('appointments')">
+                                    <i class="fa-solid fa-calendar-days"></i><span>Appointment Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('billing')">
+                                    <i class="fa-solid fa-file-invoice-dollar"></i><span>Billing Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('laboratory')">
+                                    <i class="fa-solid fa-flask"></i><span>Laboratory Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('pharmacy')">
+                                    <i class="fa-solid fa-capsules"></i><span>Pharmacy Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('printer')">
+                                    <i class="fa-solid fa-print"></i><span>Printer Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('notifications')">
+                                    <i class="fa-solid fa-paper-plane"></i><span>SMS & Email Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('backup')">
+                                    <i class="fa-solid fa-database"></i><span>Backup & Restore</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('database')">
+                                    <i class="fa-solid fa-server"></i><span>Database Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('security')">
+                                    <i class="fa-solid fa-lock"></i><span>Security Settings</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('theme')">
+                                    <i class="fa-solid fa-palette"></i><span>Theme & Appearance</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('audit')">
+                                    <i class="fa-solid fa-clock-rotate-left"></i><span>Audit Logs</span>
+                                </li>
+                                <li class="settings-menu-item" onclick="switchSettingsTab('maintenance')">
+                                    <i class="fa-solid fa-screwdriver-wrench"></i><span>System Maintenance</span>
+                                </li>
+                            </ul>
+                        </aside>
+
+                        <!-- Right Panel Contents -->
+                        <div class="settings-content-pane">
+                            
+                            <!-- 1. General Settings -->
+                            <div id="settings-sect-general" class="settings-section active">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-sliders"></i> General System Settings</h3>
+                                <form id="form-settings-general">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-system-name">System Title / Brand Name</label>
+                                            <input type="text" id="settings-system-name" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-currency-symbol">Default Currency Symbol</label>
+                                            <select id="settings-currency-symbol">
+                                                <option value="$">USD ($)</option>
+                                                <option value="€">EUR (€)</option>
+                                                <option value="£">GBP (£)</option>
+                                                <option value="¥">JPY (¥)</option>
+                                                <option value="Rs.">PKR (Rs.)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-date-format">System Date Format</label>
+                                            <select id="settings-date-format">
+                                                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                                                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                                                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-timezone">Default Timezone</label>
+                                            <select id="settings-timezone">
+                                                <option value="UTC">UTC (GMT+0)</option>
+                                                <option value="America/New_York">EST (GMT-5)</option>
+                                                <option value="Europe/London">BST (GMT+1)</option>
+                                                <option value="Asia/Karachi">PKT (GMT+5)</option>
+                                                <option value="Asia/Tokyo">JST (GMT+9)</option>
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save General Settings</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 2. Hospital Information -->
+                            <div id="settings-sect-hospital" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-hospital"></i> Hospital Profile Details</h3>
+                                <form id="settings-hospital-form">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label>Hospital Logo</label>
+                                            <div style="display: flex; gap: 16px; align-items: center; margin-top: 4px;">
+                                                <div id="hospital-logo-preview-container" style="width: 80px; height: 80px; border: 1px dashed var(--border-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--bg-primary);">
+                                                    <img id="settings-hospital-logo-preview" style="max-width: 100%; max-height: 100%; object-fit: contain; display: none;">
+                                                    <i class="fa-solid fa-image" id="settings-hospital-logo-placeholder" style="font-size: 24px; color: var(--text-muted);"></i>
+                                                </div>
+                                                <div style="display: flex; flex-direction: column; gap: 8px;">
+                                                    <input type="file" id="settings-hospital-logo" accept="image/*" style="font-size: 0.85rem;">
+                                                    <button type="button" id="btn-clear-hospital-logo" class="btn btn-secondary btn-sm" style="display: none; align-self: flex-start; padding: 4px 8px; font-size: 0.75rem;">Remove Logo</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-hospital-name">Hospital Name</label>
+                                            <input type="text" id="settings-hospital-name" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-hospital-sub">Slogan / Department Subtitle</label>
+                                            <input type="text" id="settings-hospital-sub" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-hospital-email">Contact Email Address</label>
+                                            <input type="email" id="settings-hospital-email" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-hospital-phone">Contact Phone Number</label>
+                                            <input type="text" id="settings-hospital-phone" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-hospital-address">Contact Physical Address</label>
+                                            <textarea id="settings-hospital-address" rows="3" required></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save Hospital Profile</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 3. User Management -->
+                            <div id="settings-sect-users" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-users-gear"></i> System User Management</h3>
+                                <div style="display: flex; flex-direction: column; gap: 20px;">
+                                    <div class="table-wrapper" style="max-height: 250px; overflow-y: auto;">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Username</th>
+                                                    <th>Full Name</th>
+                                                    <th>System Role</th>
+                                                    <th>Delete</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="users-list-settings">
+                                                <!-- Populated dynamically -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="receipt-divider"></div>
+                                    <h4 style="font-size: 0.95rem; font-weight: 700;">Add New Portal User</h4>
+                                    <form id="add-user-form">
+                                        <div class="form-grid" style="grid-template-columns: 1fr; gap: 12px;">
+                                            <div class="form-group">
+                                                <label for="user-new-username">Username</label>
+                                                <input type="text" id="user-new-username" placeholder="e.g. nurse1" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="user-new-password">Login Password</label>
+                                                <input type="password" id="user-new-password" placeholder="••••••••" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="user-new-name">Full Name</label>
+                                                <input type="text" id="user-new-name" placeholder="e.g. Clara Oswald" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="user-new-role">Access Role</label>
+                                                <select id="user-new-role">
+                                                    <option value="administrator">Administrator</option>
+                                                    <option value="receptionist">Receptionist</option>
+                                                    <option value="cashier">Cashier</option>
+                                                </select>
+                                            </div>
+                                            <button type="submit" class="btn btn-accent btn-sm">Register User</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- 4. Roles & Permissions -->
+                            <div id="settings-sect-roles" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-user-shield"></i> Roles & System Permissions Matrix</h3>
+                                <div class="table-wrapper">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>System Modules</th>
+                                                <th style="text-align: center;">Administrator</th>
+                                                <th style="text-align: center;">Receptionist</th>
+                                                <th style="text-align: center;">Cashier</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>Patients Directory View & Register</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                                <td style="text-align: center; color: var(--danger);"><i class="fa-solid fa-circle-xmark"></i> Read-Only</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Appointments Booking & Checking</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                                <td style="text-align: center; color: var(--danger);"><i class="fa-solid fa-circle-xmark"></i> Disabled</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Queue Token System Calling</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                                <td style="text-align: center; color: var(--danger);"><i class="fa-solid fa-circle-xmark"></i> Disabled</td>
+                                            </tr>
+                                            <tr>
+                                                <td>Consultation Billing & Cashiering</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                                <td style="text-align: center; color: var(--danger);"><i class="fa-solid fa-circle-xmark"></i> Disabled</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                            </tr>
+                                            <tr>
+                                                <td>System Settings, Database, & Audit Logs</td>
+                                                <td style="text-align: center; color: var(--success);"><i class="fa-solid fa-circle-check"></i> Enabled</td>
+                                                <td style="text-align: center; color: var(--danger);"><i class="fa-solid fa-circle-xmark"></i> Disabled</td>
+                                                <td style="text-align: center; color: var(--danger);"><i class="fa-solid fa-circle-xmark"></i> Disabled</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 8px;">
+                                    <i class="fa-solid fa-info-circle"></i> Permissions are role-based and pre-configured for security compliance.
+                                </div>
+                            </div>
+
+                            <!-- 5. Department Management -->
+                            <div id="settings-sect-departments" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-network-wired"></i> Hospital Departments List</h3>
+                                <div style="display: flex; flex-direction: column; gap: 20px;">
+                                    <div class="table-wrapper" style="max-height: 250px; overflow-y: auto;">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Department Name</th>
+                                                    <th>Delete</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="depts-list-settings">
+                                                <!-- Populated dynamically -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="receipt-divider"></div>
+                                    <h4 style="font-size: 0.95rem; font-weight: 700;">Add New Department</h4>
+                                    <form id="add-dept-form">
+                                        <div class="form-grid" style="grid-template-columns: 1fr; gap: 12px;">
+                                            <div class="form-group">
+                                                <label for="dept-new-name">Department Name</label>
+                                                <input type="text" id="dept-new-name" placeholder="e.g. Cardiology" required>
+                                            </div>
+                                            <button type="submit" class="btn btn-accent btn-sm">Add Department</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- 6. Doctor Settings -->
+                            <div id="settings-sect-doctors" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-user-doctor"></i> Physicians Directory Settings</h3>
+                                <div style="display: flex; flex-direction: column; gap: 20px;">
+                                    <form id="add-doctor-form">
+                                        <div class="form-grid" style="grid-template-columns: 1fr; gap: 12px;">
+                                            <div class="form-group">
+                                                <label for="doctor-new-name">Doctor Name</label>
+                                                <input type="text" id="doctor-new-name" placeholder="Dr. John Doe" required>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="doctor-new-dept">Department</label>
+                                                <select id="doctor-new-dept" required>
+                                                    <!-- Dynamic options -->
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="doctor-new-fee">Consultation Fee ($)</label>
+                                                <input type="number" id="doctor-new-fee" value="50" min="0" required>
+                                            </div>
+                                            <button type="submit" class="btn btn-accent btn-sm">Add Physician Profile</button>
+                                        </div>
+                                    </form>
+                                    
+                                    <div class="receipt-divider"></div>
+                                    
+                                    <div>
+                                        <h4 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 10px;">Available Doctors List</h4>
+                                        <div class="table-wrapper" style="max-height: 250px; overflow-y: auto;">
+                                            <table>
+                                                <thead>
+                                                    <tr>
+                                                        <th>Doctor Name</th>
+                                                        <th>Department</th>
+                                                        <th>Fee</th>
+                                                        <th>Delete</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="doctors-list-settings">
+                                                    <!-- Dynamically populated -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 7. Appointment Settings -->
+                            <div id="settings-sect-appointments" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-calendar-days"></i> Booking & Appointment Slot Configs</h3>
+                                <form id="form-settings-appointments">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-appt-duration">Default Slot Duration</label>
+                                            <select id="settings-appt-duration">
+                                                <option value="15">15 Minutes</option>
+                                                <option value="30">30 Minutes</option>
+                                                <option value="45">45 Minutes</option>
+                                                <option value="60">60 Minutes</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-appt-start">Shift Work Hours Start</label>
+                                            <input type="time" id="settings-appt-start" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-appt-end">Shift Work Hours End</label>
+                                            <input type="time" id="settings-appt-end" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-appt-max">Max Capacity (Daily Appts / Physician)</label>
+                                            <input type="number" id="settings-appt-max" min="1" required>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save Appointment Settings</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 8. Billing Settings -->
+                            <div id="settings-sect-billing" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-file-invoice-dollar"></i> Finance & Billing Settings</h3>
+                                <form id="form-settings-billing">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-tax-rate">Sales/Service Tax Rate (%)</label>
+                                            <input type="number" id="settings-tax-rate" min="0" max="100" step="0.1" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-billing-discount">Default Discount Policy</label>
+                                            <select id="settings-billing-discount">
+                                                <option value="No Discount">No Discounts Allowed</option>
+                                                <option value="Staff 10%">Staff Rate (10% Discount)</option>
+                                                <option value="Senior Citizens 15%">Senior Citizens (15% Discount)</option>
+                                                <option value="VIP Free">VIP Free Waiver (100% discount)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group full-width" style="flex-direction: row; align-items: center; gap: 10px; padding: 10px 0;">
+                                            <input type="checkbox" id="settings-billing-auto-invoice" style="width: 18px; height: 18px; cursor: pointer;">
+                                            <label for="settings-billing-auto-invoice" style="cursor: pointer; margin-bottom: 0;">Auto-generate billing invoice on patient checked-in</label>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save Billing Configurations</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 9. Laboratory Settings -->
+                            <div id="settings-sect-laboratory" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-flask"></i> Laboratory Configurations</h3>
+                                <form id="form-settings-lab">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-lab-hours">Lab Operating Hours</label>
+                                            <input type="text" id="settings-lab-hours" placeholder="e.g. 08:00 AM - 10:00 PM" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-lab-turnaround">Default Test Turnaround Time</label>
+                                            <select id="settings-lab-turnaround">
+                                                <option value="Same day">Same day reporting</option>
+                                                <option value="24 hours">24 Hour reporting</option>
+                                                <option value="48 hours">48 Hour reporting</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group full-width">
+                                            <h4 style="font-size: 0.9rem; font-weight: 700; margin: 10px 0;">Standard Diagnostic Laboratory Tests Price Inventory</h4>
+                                            <div class="table-wrapper">
+                                                <table>
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Laboratory Test Name</th>
+                                                            <th>Category</th>
+                                                            <th style="width: 120px;">Price ($)</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr>
+                                                            <td>Complete Blood Count (CBC)</td>
+                                                            <td>Hematology</td>
+                                                            <td><input type="number" value="25" min="0" style="padding: 4px 8px; font-size: 0.85rem;" readonly></td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>Lipid Profile (Cholesterol)</td>
+                                                            <td>Biochemistry</td>
+                                                            <td><input type="number" value="45" min="0" style="padding: 4px 8px; font-size: 0.85rem;" readonly></td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>Thyroid Panel (TSH, T3, T4)</td>
+                                                            <td>Endocrinology</td>
+                                                            <td><input type="number" value="60" min="0" style="padding: 4px 8px; font-size: 0.85rem;" readonly></td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td>Urine Analysis</td>
+                                                            <td>Clinical Pathology</td>
+                                                            <td><input type="number" value="15" min="0" style="padding: 4px 8px; font-size: 0.85rem;" readonly></td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save Laboratory Settings</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 10. Pharmacy Settings -->
+                            <div id="settings-sect-pharmacy" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-capsules"></i> Hospital Pharmacy Inventory & Refill Settings</h3>
+                                <form id="form-settings-pharmacy">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-pharmacy-hours">Pharmacy Operating Hours</label>
+                                            <input type="text" id="settings-pharmacy-hours" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-pharmacy-threshold">Low Stock Warning Alert Threshold (Units)</label>
+                                            <input type="number" id="settings-pharmacy-threshold" min="0" required>
+                                        </div>
+                                        <div class="form-group full-width" style="flex-direction: row; align-items: center; gap: 10px; padding: 10px 0;">
+                                            <input type="checkbox" id="settings-pharmacy-auto-refill" style="width: 18px; height: 18px; cursor: pointer;">
+                                            <label for="settings-pharmacy-auto-refill" style="cursor: pointer; margin-bottom: 0;">Auto-approve physician-prescribed standard drug refills</label>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save Pharmacy Configurations</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 11. Printer Settings -->
+                            <div id="settings-sect-printer" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-print"></i> Thermal Printer Settings</h3>
+                                <form id="form-settings-printer">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-printer-width">Thermal Paper Size (Width)</label>
+                                            <select id="settings-printer-width">
+                                                <option value="80mm">80mm (Standard Desktop Thermal)</option>
+                                                <option value="58mm">58mm (Compact Mobile Thermal)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-printer-header">Thermal Receipt Print Header Message</label>
+                                            <textarea id="settings-printer-header" rows="2" required></textarea>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-printer-footer">Thermal Receipt Print Footer Message</label>
+                                            <textarea id="settings-printer-footer" rows="2" required></textarea>
+                                        </div>
+                                        <div class="form-group full-width" style="flex-direction: row; align-items: center; gap: 10px; padding: 10px 0;">
+                                            <input type="checkbox" id="settings-printer-direct" style="width: 18px; height: 18px; cursor: pointer;">
+                                            <label for="settings-printer-direct" style="cursor: pointer; margin-bottom: 0;">Directly open browser system print dialog automatically</label>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save Thermal Printer Settings</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 12. SMS & Email Settings -->
+                            <div id="settings-sect-notifications" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-paper-plane"></i> Notification API and SMTP Settings</h3>
+                                <form id="form-settings-notify">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-smtp-host">Outgoing SMTP Mail Server Host</label>
+                                            <input type="text" id="settings-smtp-host" placeholder="smtp.hospital.com" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-smtp-port">SMTP TLS Port</label>
+                                            <input type="number" id="settings-smtp-port" placeholder="587" min="1" required>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-sms-key">SMS Gateway API Access Token</label>
+                                            <input type="password" id="settings-sms-key" placeholder="Enter key (stored encrypted)">
+                                        </div>
+                                        
+                                        <div class="form-group full-width">
+                                            <h4 style="font-size: 0.9rem; font-weight: 700; margin: 10px 0;">Toggle Automated Notifications Triggers</h4>
+                                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    <input type="checkbox" id="settings-notify-welcome" style="width: 16px; height: 16px;">
+                                                    <label for="settings-notify-welcome" style="margin-bottom: 0;">Send Welcome greeting SMS to newly registered patients</label>
+                                                </div>
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    <input type="checkbox" id="settings-notify-appt" style="width: 16px; height: 16px;">
+                                                    <label for="settings-notify-appt" style="margin-bottom: 0;">Send Appointment confirmation alerts and doctor slot tokens</label>
+                                                </div>
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    <input type="checkbox" id="settings-notify-invoice" style="width: 16px; height: 16px;">
+                                                    <label for="settings-notify-invoice" style="margin-bottom: 0;">Email PDF copy of final consultation billing invoice once paid</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save API configurations</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 13. Backup & Restore -->
+                            <div id="settings-sect-backup" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-database"></i> Database Backup & Restore Utility</h3>
+                                <div style="display: flex; flex-direction: column; gap: 24px;">
+                                    
+                                    <!-- Export -->
+                                    <div class="stat-card" style="align-items: flex-start; flex-direction: column; gap: 14px; padding: 20px;">
+                                        <h4 style="font-weight: 700; font-size: 1rem;"><i class="fa-solid fa-file-export" style="color: var(--primary);"></i> Export Database Registry</h4>
+                                        <p style="font-size: 0.8rem; color: var(--text-secondary);">Download a full local copy of the hospital database registry (including patients, appointments, billing invoices, doctors, and settings) in standard JSON format.</p>
+                                        <button id="downloadBackupBtn" class="btn btn-primary btn-sm" onclick="exportDatabaseBackup()">
+                                            <i class="fa-solid fa-download"></i> Download database.json Backup
+                                        </button>
+                                    </div>
+
+                                    <!-- Import -->
+                                    <div class="stat-card" style="align-items: flex-start; flex-direction: column; gap: 14px; padding: 20px;">
+                                        <h4 style="font-weight: 700; font-size: 1rem;"><i class="fa-solid fa-file-import" style="color: var(--accent);"></i> Restore Database Registry</h4>
+                                        <p style="font-size: 0.8rem; color: var(--text-secondary);">Upload a previously downloaded hospital database `.json` file backup. WARNING: This will completely overwrite and replace the active database in local storage!</p>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; width: 100%;">
+                                            <input type="file" id="restoreFileInput" accept=".json" style="flex: 1; min-width: 200px;">
+                                            <button id="restoreBackupBtn" class="btn btn-accent btn-sm" onclick="importDatabaseBackup()">
+                                                <i class="fa-solid fa-upload"></i> Restore from Selected File
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 14. Database Settings -->
+                            <div id="settings-sect-database" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-server"></i> System Database Maintenance</h3>
+                                <div style="display: flex; flex-direction: column; gap: 20px;">
+                                    <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr);">
+                                        <div class="stat-card" style="padding: 16px; border-radius: var(--border-radius-sm);">
+                                            <div class="stat-info">
+                                                <span class="stat-label">Active Database Size</span>
+                                                <span class="stat-value" id="db-stat-size" style="font-size: 1.3rem;">0.00 KB</span>
+                                            </div>
+                                        </div>
+                                        <div class="stat-card" style="padding: 16px; border-radius: var(--border-radius-sm);">
+                                            <div class="stat-info">
+                                                <span class="stat-label">Audit Log Count</span>
+                                                <span class="stat-value" id="db-stat-logs" style="font-size: 1.3rem;">0</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="receipt-divider"></div>
+
+                                    <div style="background-color: var(--danger-light); padding: 20px; border-radius: var(--border-radius-md); border: 1px solid var(--danger); display: flex; flex-direction: column; gap: 14px;">
+                                        <h4 style="color: var(--danger); font-size: 1rem; font-weight: 700; margin-bottom: 0;"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone Commands</h4>
+                                        <p style="font-size: 0.8rem; color: var(--text-primary);">These commands are destructive and cannot be undone. Always download a database backup before executing database purges.</p>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                                            <button class="btn btn-danger btn-sm" onclick="purgeRegistryData()" style="flex: 1; min-width: 200px;">
+                                                <i class="fa-solid fa-trash-can"></i> Purge Patients & Tickets only
+                                            </button>
+                                            <button class="btn btn-danger btn-sm" onclick="resetDatabaseToDefaults()" style="flex: 1; min-width: 200px;">
+                                                <i class="fa-solid fa-arrows-rotate"></i> Reset Entire Database to defaults
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 15. Security Settings -->
+                            <div id="settings-sect-security" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-lock"></i> Session & Security configurations</h3>
+                                <form id="form-settings-security">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-security-pwd-policy">Password Complexity Policy</label>
+                                            <select id="settings-security-pwd-policy">
+                                                <option value="None">No password limitations (minimum 1 char)</option>
+                                                <option value="Min 6 characters">Standard strength (minimum 6 characters)</option>
+                                                <option value="Strong complex">High strength (complex alphanumeric)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-security-timeout">Inactivity Portal Logout Timeout</label>
+                                            <select id="settings-security-timeout">
+                                                <option value="No Timeout">Never auto-logout</option>
+                                                <option value="15 minutes">15 Minutes of idle time</option>
+                                                <option value="30 minutes">30 Minutes of idle time</option>
+                                                <option value="1 hour">1 Hour of idle time</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group full-width" style="flex-direction: row; align-items: center; gap: 10px; padding: 10px 0;">
+                                            <input type="checkbox" id="settings-security-autolock" style="width: 18px; height: 18px; cursor: pointer;">
+                                            <label for="settings-security-autolock" style="cursor: pointer; margin-bottom: 0;">Auto-lock receptionist portal window on browser focus-out</label>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save Security configurations</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 16. Theme & Appearance -->
+                            <div id="settings-sect-theme" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-palette"></i> Branding Theme & Appearance</h3>
+                                <form id="form-settings-theme">
+                                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                                        <div class="form-group">
+                                            <label for="settings-theme-primary">Primary Palette Tone</label>
+                                            <select id="settings-theme-primary">
+                                                <option value="Royal Indigo">Royal Indigo (Default)</option>
+                                                <option value="Deep Teal">Deep Teal</option>
+                                                <option value="Emerald Green">Emerald Green</option>
+                                                <option value="Velvet Violet">Velvet Violet</option>
+                                                <option value="Crimson Rose">Crimson Rose</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="settings-theme-font">System Typography Font</label>
+                                            <select id="settings-theme-font">
+                                                <option value="Outfit">Outfit (Round Geometric)</option>
+                                                <option value="Inter">Inter (Clean Neutral)</option>
+                                                <option value="Roboto">Roboto (Standard Sans)</option>
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Save Display Settings</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- 17. Audit Logs -->
+                            <div id="settings-sect-audit" class="settings-section">
+                                <div class="card-header" style="padding: 0 0 10px 0;">
+                                    <h3 class="card-title" style="margin-bottom: 0;"><i class="fa-solid fa-clock-rotate-left"></i> Security Audit Trail Records</h3>
+                                    <button class="btn btn-danger btn-sm" onclick="clearActivityLogs()">
+                                        <i class="fa-solid fa-trash-can"></i> Clear Logs
+                                    </button>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 16px;">
+                                    <div class="search-filter-bar" style="margin-bottom: 0;">
+                                        <div class="search-input-wrapper">
+                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                            <input type="text" id="logs-search-input-settings" placeholder="Filter audit trail by action, timestamp, or operator..." onkeyup="filterSettingsLogsTable()">
+                                        </div>
+                                    </div>
+                                    <div class="table-wrapper" style="max-height: 350px; overflow-y: auto;">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Timestamp</th>
+                                                    <th>Operator</th>
+                                                    <th>System Role</th>
+                                                    <th>Action Description</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="logs-table-body-settings">
+                                                <!-- Populated dynamically -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 18. System Maintenance -->
+                            <div id="settings-sect-maintenance" class="settings-section">
+                                <h3 class="card-title" style="margin-bottom: 16px;"><i class="fa-solid fa-screwdriver-wrench"></i> Diagnostics & System Status</h3>
+                                <div style="display: flex; flex-direction: column; gap: 20px;">
+                                    
+                                    <div class="stat-card" style="padding: 20px; flex-direction: column; align-items: flex-start; gap: 14px;">
+                                        <h4 style="font-weight: 700; font-size: 1rem;"><i class="fa-solid fa-circle-check" style="color: var(--success);"></i> System Diagnostics Healthy</h4>
+                                        <div style="font-size: 0.82rem; color: var(--text-secondary); width: 100%; display: flex; flex-direction: column; gap: 8px;">
+                                            <div style="display: flex; justify-content: space-between;">
+                                                <span>Application Version:</span>
+                                                <span class="font-bold">v1.1.0-Demo</span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between;">
+                                                <span>Environment Sandbox:</span>
+                                                <span class="badge badge-info" style="font-size: 0.65rem;">Active Local Mode</span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between;">
+                                                <span>System Platform OS:</span>
+                                                <span>Windows Browser (HTML5 LocalStorage)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="stat-card" style="padding: 20px; flex-direction: column; align-items: flex-start; gap: 14px;">
+                                        <h4 style="font-weight: 700; font-size: 1rem;"><i class="fa-solid fa-memory" style="color: var(--primary);"></i> Storage Capacity allocation</h4>
+                                        <div style="width: 100%;">
+                                            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 6px; color: var(--text-secondary);">
+                                                <span>Active capacity usage</span>
+                                                <span id="storage-percent-num">0%</span>
+                                            </div>
+                                            <div style="width: 100%; height: 8px; background-color: var(--bg-primary); border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color);">
+                                                <div id="storage-percent-bar" style="width: 0%; height: 100%; background: var(--primary-gradient); transition: width 0.5s ease;"></div>
+                                            </div>
+                                            <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 8px; line-height: 1.2;">Based on standard browser localStorage allocation limit of 5.0 Megabytes (MB).</p>
+                                        </div>
+                                    </div>
+
+                                    <button class="btn btn-secondary btn-sm" onclick="clearSystemCacheData()" style="width: 100%;">
+                                        <i class="fa-solid fa-broom"></i> Clean System Temporary Cache
+                                    </button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ================== MODALS CONTAINER ================== -->
+
+    <!-- Modal 1: Register New Patient / Edit Patient -->
+    <div id="patient-modal" class="modal-overlay">
+        <div class="modal-container" style="max-width: 980px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="patient-modal-title">Register New Patient</h3>
+                <button class="modal-close" onclick="closePatientModal()">&times;</button>
+            </div>
+            <form id="patient-form">
+                <div class="patient-modal-split-layout">
+                    
+                    <!-- Left Side: Real-time Profile ID Card Preview -->
+                    <div class="patient-preview-sidebar">
+                        <div class="preview-card-wrapper">
+                            <div class="preview-card-header">
+                                <span class="preview-card-logo"><i class="fa-solid fa-hospital-user"></i> LIFECARE CARD</span>
+                            </div>
+                            <div class="preview-avatar-container">
+                                <img id="preview-card-avatar" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239ca3af'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>" alt="Preview Avatar">
+                            </div>
+                            <div class="preview-patient-id" id="preview-card-id">PT-XXXX</div>
+                            <div class="preview-patient-name" id="preview-card-name">New Patient</div>
+                            
+                            <div class="preview-details-grid">
+                                <div class="preview-detail-item">
+                                    <span class="preview-detail-label">CNIC</span>
+                                    <span class="preview-detail-value" id="preview-card-cnic">-----</span>
+                                </div>
+                                <div class="preview-detail-item">
+                                    <span class="preview-detail-label">AGE / GENDER</span>
+                                    <span class="preview-detail-value" id="preview-card-age-gender">-- / --</span>
+                                </div>
+                                <div class="preview-detail-item">
+                                    <span class="preview-detail-label">BLOOD GROUP</span>
+                                    <span class="preview-detail-value" id="preview-card-blood">Unknown</span>
+                                </div>
+                                <div class="preview-detail-item">
+                                    <span class="preview-detail-label">CONTACT</span>
+                                    <span class="preview-detail-value" id="preview-card-phone">-----</span>
+                                </div>
+                            </div>
+                            
+                            <div class="preview-doctor-badge" id="preview-card-doctor-section" style="display: none;">
+                                <i class="fa-solid fa-user-doctor"></i>
+                                <div class="preview-doctor-info">
+                                    <span class="preview-doctor-name" id="preview-card-doc-name">Dr. Name</span>
+                                    <span class="preview-doctor-fee" id="preview-card-doc-fee">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="preview-card-helper">
+                            <i class="fa-solid fa-circle-info"></i> Real-time Patient Card Preview
+                        </div>
+                    </div>
+                    
+                    <!-- Right Side: Scrollable Registration Form with Wizard Steps -->
+                    <div class="modal-body patient-form-scrollable">
+                        <input type="hidden" id="patient-form-id">
+                        
+                        <!-- Step Progress Indicator -->
+                        <div class="wizard-progress">
+                            <div class="wizard-step active" id="patient-step-indicator-1">
+                                <div class="step-num">1</div>
+                                <div class="step-title">Personal</div>
+                            </div>
+                            <div class="wizard-step-line"></div>
+                            <div class="wizard-step" id="patient-step-indicator-2">
+                                <div class="step-num">2</div>
+                                <div class="step-title">Contact & Photo</div>
+                            </div>
+                            <div class="wizard-step-line"></div>
+                            <div class="wizard-step" id="patient-step-indicator-3">
+                                <div class="step-num">3</div>
+                                <div class="step-title">Assignment</div>
+                            </div>
+                        </div>
+
+                        <!-- Step 1: Personal Details -->
+                        <div class="wizard-step-content active" id="patient-form-step-1">
+                            <div class="form-grid" style="grid-template-columns: repeat(2, 1fr); gap: 16px;">
+                                <div class="form-group">
+                                    <label for="patient-form-id-display"><i class="fa-solid fa-fingerprint"></i> Patient ID (Auto Generated)</label>
+                                    <input type="text" id="patient-form-id-display" readonly style="background: var(--bg-primary); cursor: not-allowed; font-weight: bold; color: var(--primary);">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-cnic"><i class="fa-solid fa-id-card"></i> CNIC / National ID *</label>
+                                    <input type="text" id="patient-cnic" placeholder="e.g. 35201-1234567-1" oninput="updatePatientPreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-first-name"><i class="fa-solid fa-signature"></i> First Name *</label>
+                                    <input type="text" id="patient-first-name" placeholder="e.g. Richard" oninput="updatePatientPreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-last-name"><i class="fa-solid fa-signature"></i> Last Name *</label>
+                                    <input type="text" id="patient-last-name" placeholder="e.g. Hendricks" oninput="updatePatientPreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-father-husband"><i class="fa-solid fa-user-shield"></i> Father / Husband Name</label>
+                                    <input type="text" id="patient-father-husband" placeholder="Father or Husband's Full Name" oninput="updatePatientPreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-gender"><i class="fa-solid fa-venus-mars"></i> Gender *</label>
+                                    <select id="patient-gender" onchange="updatePatientPreview()">
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-dob"><i class="fa-solid fa-calendar-day"></i> Date of Birth</label>
+                                    <input type="date" id="patient-dob" onchange="calculateAgeFromDOB()">
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-age"><i class="fa-solid fa-hourglass-half"></i> Age *</label>
+                                    <input type="number" id="patient-age" min="0" max="150" placeholder="e.g. 32" oninput="updatePatientPreview()">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Contact & Photo -->
+                        <div class="wizard-step-content" id="patient-form-step-2" style="display: none;">
+                            <div class="form-grid" style="grid-template-columns: repeat(2, 1fr); gap: 16px;">
+                                <div class="form-group">
+                                    <label for="patient-blood"><i class="fa-solid fa-droplet" style="color: #ef4444;"></i> Blood Group</label>
+                                    <select id="patient-blood" onchange="updatePatientPreview()">
+                                        <option value="Unknown">Unknown</option>
+                                        <option value="A+">A+</option>
+                                        <option value="A-">A-</option>
+                                        <option value="B+">B+</option>
+                                        <option value="B-">B-</option>
+                                        <option value="AB+">AB+</option>
+                                        <option value="AB-">AB-</option>
+                                        <option value="O+">O+</option>
+                                        <option value="O-">O-</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-phone"><i class="fa-solid fa-phone"></i> Contact Number *</label>
+                                    <input type="text" id="patient-phone" placeholder="e.g. 555-0199" oninput="updatePatientPreview()">
+                                </div>
+                                <div class="form-group full-width">
+                                    <label for="patient-address"><i class="fa-solid fa-map-location-dot"></i> Mailing Address</label>
+                                    <textarea id="patient-address" rows="2" placeholder="123 Silicon Valley Road"></textarea>
+                                </div>
+                                <div class="form-group full-width">
+                                    <label for="patient-emergency"><i class="fa-solid fa-briefcase-medical" style="color: var(--danger)"></i> Emergency Contact (Name & Phone)</label>
+                                    <input type="text" id="patient-emergency" placeholder="Monica Hall (555-0144)">
+                                </div>
+
+                                <!-- Webcam photo section -->
+                                <div class="form-group full-width" style="margin-top: 8px;">
+                                    <label style="font-weight: 600; display: block; margin-bottom: 8px;"><i class="fa-solid fa-camera"></i> Patient Photo (Webcam Snap or File required) *</label>
+                                    <div class="webcam-capture-wrapper">
+                                        <div class="webcam-viewfinder" id="webcam-viewfinder">
+                                            <video id="patient-camera" autoplay playsinline style="display: none;"></video>
+                                            <canvas id="patient-canvas" style="display: none;"></canvas>
+                                            <img id="patient-photo-preview" style="display: none;" alt="Patient snapshot">
+                                            
+                                            <div class="webcam-placeholder-overlay" id="webcam-placeholder-overlay">
+                                                <i class="fa-solid fa-camera-retro"></i>
+                                                <p>No Active Camera Stream</p>
+                                            </div>
+                                        </div>
+                                        <div class="webcam-controls">
+                                            <button type="button" class="btn btn-secondary btn-sm" id="btn-start-camera" onclick="startWebcam()">
+                                                <i class="fa-solid fa-video"></i> Enable Webcam
+                                            </button>
+                                            <button type="button" class="btn btn-primary btn-sm" id="btn-capture-photo" onclick="captureSnapshot()" style="display: none;">
+                                                <i class="fa-solid fa-camera"></i> Capture Snapshot
+                                            </button>
+                                            <button type="button" class="btn btn-warning btn-sm" id="btn-retake-photo" onclick="retakeSnapshot()" style="display: none;">
+                                                <i class="fa-solid fa-arrows-rotate"></i> Retake Photo
+                                            </button>
+                                            <button type="button" class="btn btn-secondary btn-sm" id="btn-upload-file" onclick="document.getElementById('patient-file-input').click()">
+                                                <i class="fa-solid fa-upload"></i> Upload Image
+                                            </button>
+                                            <input type="file" id="patient-file-input" style="display: none;" accept="image/*" onchange="handleImageUpload(event)">
+                                            <input type="hidden" id="patient-photo-data">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Assignment -->
+                        <div class="wizard-step-content" id="patient-form-step-3" style="display: none;">
+                            <div class="form-grid" style="grid-template-columns: repeat(2, 1fr); gap: 16px;">
+                                <div class="form-group full-width">
+                                    <label style="font-weight: 700; color: var(--primary);"><i class="fa-solid fa-hospital-user"></i> Assign Consulting Physician (Walk-in Token Booking)</label>
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-doctor"><i class="fa-solid fa-user-doctor"></i> Select Consulting Doctor</label>
+                                    <select id="patient-doctor" onchange="updatePatientDoctorInfo()">
+                                        <option value="">-- None (Registration Only) --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="patient-doctor-dept"><i class="fa-solid fa-building"></i> Assigned Department</label>
+                                    <input type="text" id="patient-doctor-dept" readonly placeholder="N/A" style="background: var(--bg-primary); cursor: not-allowed;">
+                                </div>
+                                <div class="form-group full-width" style="background: var(--bg-primary); padding: 12px; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: row; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <span style="font-weight: 600; font-size: 0.85rem;"><i class="fa-solid fa-money-check-dollar"></i> Consultation Fee:</span>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted)">Automatically calculated for selected doctor</div>
+                                    </div>
+                                    <div style="font-family: var(--font-heading); font-weight: 700; font-size: 1.25rem; color: var(--primary);" id="patient-fee-display">$0.00</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="gap: 12px;">
+                    <button type="button" class="btn btn-secondary" onclick="clearPatientForm()" id="btn-patient-clear">Clear Form</button>
+                    <button type="button" class="btn btn-danger" onclick="closePatientModal()">Cancel</button>
+                    <button type="button" class="btn btn-secondary" id="btn-patient-prev" onclick="navigatePatientStep(-1)" style="display: none;">
+                        <i class="fa-solid fa-arrow-left"></i> Back
+                    </button>
+                    <button type="button" class="btn btn-primary" id="btn-patient-next" onclick="navigatePatientStep(1)">
+                        Next <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="btn-patient-save" onclick="setSavePrintAction(false)" style="display: none;">Save Patient</button>
+                    <button type="submit" class="btn btn-accent" id="btn-patient-save-print" onclick="setSavePrintAction(true)" style="display: none;">
+                        <i class="fa-solid fa-print"></i> Save & Print Card
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 2: Book / Reschedule Appointment -->
+    <div id="appointment-modal" class="modal-overlay">
+        <div class="modal-container" style="max-width: 550px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="appointment-modal-title">Book Doctor Appointment</h3>
+                <button class="modal-close" onclick="closeModal('appointment-modal')">&times;</button>
+            </div>
+            <form id="appointment-form">
+                <div class="modal-body" style="padding: 24px;">
+                    <input type="hidden" id="appointment-form-id">
+                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                        <div class="form-group">
+                            <label for="appointment-patient"><i class="fa-solid fa-hospital-user"></i> Select Registered Patient</label>
+                            <select id="appointment-patient" required>
+                                <!-- Populated dynamically with patient list -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="appointment-doctor"><i class="fa-solid fa-user-doctor"></i> Select Consulting Doctor</label>
+                            <select id="appointment-doctor" required onchange="updateAppointmentFeeLabel()">
+                                <!-- Populated dynamically with doctor list -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="appointment-date"><i class="fa-solid fa-calendar-day"></i> Appointment Date</label>
+                            <input type="date" id="appointment-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="appointment-time"><i class="fa-solid fa-clock"></i> Appointment Time Slot</label>
+                            <!-- Hidden Select for form payload -->
+                            <select id="appointment-time" required style="display: none;">
+                                <option value="09:00 AM">09:00 AM</option>
+                                <option value="09:30 AM">09:30 AM</option>
+                                <option value="10:00 AM">10:00 AM</option>
+                                <option value="10:30 AM">10:30 AM</option>
+                                <option value="11:00 AM">11:00 AM</option>
+                                <option value="11:30 AM">11:30 AM</option>
+                                <option value="12:00 PM">12:00 PM</option>
+                                <option value="02:00 PM">02:00 PM</option>
+                                <option value="02:30 PM">02:30 PM</option>
+                                <option value="03:00 PM">03:00 PM</option>
+                                <option value="03:30 PM">03:30 PM</option>
+                                <option value="04:00 PM">04:00 PM</option>
+                                <option value="04:30 PM">04:30 PM</option>
+                            </select>
+                            
+                            <!-- Interactive Time Pills Grid -->
+                            <div class="time-pills-grid" id="appointment-time-pills">
+                                <div class="time-pill" data-value="09:00 AM" onclick="selectAppointmentTimeSlot('09:00 AM')">09:00 AM</div>
+                                <div class="time-pill" data-value="09:30 AM" onclick="selectAppointmentTimeSlot('09:30 AM')">09:30 AM</div>
+                                <div class="time-pill" data-value="10:00 AM" onclick="selectAppointmentTimeSlot('10:00 AM')">10:00 AM</div>
+                                <div class="time-pill" data-value="10:30 AM" onclick="selectAppointmentTimeSlot('10:30 AM')">10:30 AM</div>
+                                <div class="time-pill" data-value="11:00 AM" onclick="selectAppointmentTimeSlot('11:00 AM')">11:00 AM</div>
+                                <div class="time-pill" data-value="11:30 AM" onclick="selectAppointmentTimeSlot('11:30 AM')">11:30 AM</div>
+                                <div class="time-pill" data-value="12:00 PM" onclick="selectAppointmentTimeSlot('12:00 PM')">12:00 PM</div>
+                                <div class="time-pill" data-value="02:00 PM" onclick="selectAppointmentTimeSlot('02:00 PM')">02:00 PM</div>
+                                <div class="time-pill" data-value="02:30 PM" onclick="selectAppointmentTimeSlot('02:30 PM')">02:30 PM</div>
+                                <div class="time-pill" data-value="03:00 PM" onclick="selectAppointmentTimeSlot('03:00 PM')">03:00 PM</div>
+                                <div class="time-pill" data-value="03:30 PM" onclick="selectAppointmentTimeSlot('03:30 PM')">03:30 PM</div>
+                                <div class="time-pill" data-value="04:00 PM" onclick="selectAppointmentTimeSlot('04:00 PM')">04:00 PM</div>
+                                <div class="time-pill" data-value="04:30 PM" onclick="selectAppointmentTimeSlot('04:30 PM')">04:30 PM</div>
+                            </div>
+                        </div>
+                        <div class="form-group appointment-fee-ticket" style="margin-top: 8px;">
+                            <div>
+                                <span style="font-weight: 600; font-size: 0.85rem;"><i class="fa-solid fa-receipt"></i> Consultation Fee</span>
+                                <div style="font-size: 0.72rem; color: var(--text-muted)">Based on selected physician's standard charge</div>
+                            </div>
+                            <div style="font-family: var(--font-heading); font-weight: 800; font-size: 1.45rem; color: var(--primary);" id="appointment-fee-display">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('appointment-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Book Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 3: Walk-in Token Generator (No appointment scheduled) -->
+    <div id="walkin-token-modal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title">Walk-In Token Generator</h3>
+                <button class="modal-close" onclick="closeModal('walkin-token-modal')">&times;</button>
+            </div>
+            <form id="walkin-token-form">
+                <div class="modal-body">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="walkin-patient">Select Registered Patient</label>
+                            <select id="walkin-patient" required>
+                                <!-- Dynamic list -->
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="walkin-doctor">Select Duty Physician</label>
+                            <select id="walkin-doctor" required>
+                                <!-- Dynamic list -->
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="walkin-symptoms">Brief Symptoms Description</label>
+                            <input type="text" id="walkin-symptoms" placeholder="Headache, checkup, etc." required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('walkin-token-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-accent">Generate Queue Token</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Billing Invoice Creator -->
+    <div id="billing-modal" class="modal-overlay">
+        <div class="modal-container" style="max-width: 650px;">
+            <div class="modal-header">
+                <h3 class="modal-title" id="billing-modal-title">Generate Billing Invoice</h3>
+                <button class="modal-close" onclick="closeModal('billing-modal')">&times;</button>
+            </div>
+            <form id="billing-form">
+                <div class="modal-body">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="billing-patient">Select Patient</label>
+                            <select id="billing-patient" required onchange="checkPatientQueueForBilling()">
+                                <!-- Dynamic list -->
+                            </select>
+                        </div>
+                        
+                        <!-- Suggestion box if patient has active checkout queue -->
+                        <div id="billing-suggest-box" class="form-group full-width" style="display: none; background: var(--warning-light); border: 1px solid var(--warning); padding: 12px; border-radius: var(--border-radius-sm);">
+                            <span style="font-size: 0.8rem; font-weight: 600; color: var(--warning);">
+                                <i class="fa-solid fa-circle-exclamation"></i> Checked-out consultations detected.
+                            </span>
+                            <span id="billing-suggest-text" style="font-size: 0.75rem;"></span>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="autoFillBillingFromQueue()" style="margin-top: 8px;">Auto-fill Details</button>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="billing-consultation">Consultation Fee ($)</label>
+                            <input type="number" id="billing-consultation" value="0" min="0" step="1" onkeyup="recalculateInvoiceTotal()" onchange="recalculateInvoiceTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label for="billing-pharmacy">Pharmacy / Medicine charges ($)</label>
+                            <input type="number" id="billing-pharmacy" value="0" min="0" step="1" onkeyup="recalculateInvoiceTotal()" onchange="recalculateInvoiceTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label for="billing-lab">Laboratory / Diagnostics Fee ($)</label>
+                            <input type="number" id="billing-lab" value="0" min="0" step="1" onkeyup="recalculateInvoiceTotal()" onchange="recalculateInvoiceTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label for="billing-discount">Discount / Deductible ($)</label>
+                            <input type="number" id="billing-discount" value="0" min="0" step="1" onkeyup="recalculateInvoiceTotal()" onchange="recalculateInvoiceTotal()">
+                        </div>
+
+                        <!-- Grand calculations display -->
+                        <div class="form-group full-width" style="background: var(--bg-primary); padding: 16px; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+                                <span>Subtotal:</span>
+                                <span id="bill-subtotal-disp">$0.00</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+                                <span>Tax amount:</span>
+                                <span id="bill-tax-disp">$0.00</span>
+                            </div>
+                            <div class="receipt-divider" style="margin: 4px 0;"></div>
+                            <div style="display: flex; justify-content: space-between; font-family: var(--font-heading); font-weight: 700; font-size: 1.15rem; color: var(--danger)">
+                                <span>Grand Total:</span>
+                                <span id="bill-total-disp">$0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="billing-status">Payment Status</label>
+                            <select id="billing-status" required>
+                                <option value="Unpaid">Unpaid</option>
+                                <option value="Paid">Paid</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="billing-type">Payment Type</label>
+                            <select id="billing-type" required>
+                                <option value="N/A">N/A (Unpaid)</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card Payment</option>
+                                <option value="UPI">UPI / QR Transfer</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('billing-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Generate & Print Bill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 5: Visitor Registry -->
+    <div id="visitor-modal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title">Register Hospital Visitor</h3>
+                <button class="modal-close" onclick="closeModal('visitor-modal')">&times;</button>
+            </div>
+            <form id="visitor-form">
+                <div class="modal-body">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="visitor-name">Visitor Full Name</label>
+                            <input type="text" id="visitor-name" required placeholder="e.g. Gilfoyle">
+                        </div>
+                        <div class="form-group">
+                            <label for="visitor-phone">Contact Number</label>
+                            <input type="text" id="visitor-phone" required placeholder="555-0122">
+                        </div>
+                        <div class="form-group">
+                            <label for="visitor-pass-no">Pass Number (Auto-Generated)</label>
+                            <input type="text" id="visitor-pass-no" readonly>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="visitor-patient">Visiting Patient</label>
+                            <select id="visitor-patient" required>
+                                <!-- Dynamic list -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="visitor-relation">Relationship to Patient</label>
+                            <input type="text" id="visitor-relation" required placeholder="Sibling, Friend, Spouse">
+                        </div>
+                        <div class="form-group">
+                            <label for="visitor-purpose">Purpose of Visit</label>
+                            <select id="visitor-purpose" required>
+                                <option value="General Visit">General Visit</option>
+                                <option value="Deliver Medicines / Food">Deliver Medicines / Food</option>
+                                <option value="Care Giver Duty">Care Giver Duty</option>
+                                <option value="Inquiry">Inquiry</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('visitor-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Check-In Visitor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 6: Change Password -->
+    <div id="password-modal" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 class="modal-title">Change Account Password</h3>
+                <button class="modal-close" onclick="closeModal('password-modal')">&times;</button>
+            </div>
+            <form id="password-form">
+                <div class="modal-body">
+                    <div class="form-grid" style="grid-template-columns: 1fr; gap: 16px;">
+                        <div class="form-group">
+                            <label for="pwd-current">Current Password</label>
+                            <input type="password" id="pwd-current" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pwd-new">New Password</label>
+                            <input type="password" id="pwd-new" placeholder="At least 4 characters" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pwd-confirm">Confirm New Password</label>
+                            <input type="password" id="pwd-confirm" required>
+                        </div>
+                        <div id="pwd-error-msg" style="color: var(--danger); font-size: 0.8rem; font-weight: 600; text-align: center; display: none;"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('password-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 7: Thermal Receipt Preview Modal -->
+    <div id="print-preview-modal" class="modal-overlay">
+        <div class="modal-container" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Print Slip Preview</h3>
+                <button class="modal-close" onclick="closeModal('print-preview-modal')">&times;</button>
+            </div>
+            <div class="modal-body" style="background-color: var(--bg-primary); padding: 20px;">
+                <div id="print-modal-content">
+                    <!-- Dynamic Receipt Preview will render here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('print-preview-modal')">Close</button>
+                <button type="button" class="btn btn-primary" onclick="window.print()">
+                    <i class="fa-solid fa-print"></i> Send to Printer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================== PHYSICAL THERMAL PRINT CONTAINER ================== -->
+    <div id="print-container">
+        <!-- Re-populated dynamically during printing operations -->
+    </div>
+
+    <!-- ================== JAVASCRIPT APPLICATION CODE ================== -->
+    <script src="app.js"></script>
+</body>
+</html>

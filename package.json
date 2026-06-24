@@ -1,0 +1,15 @@
+{
+  "name": "hospital-reception-portal",
+  "version": "1.0.0",
+  "description": "Hospital Reception Slip and Queue Management System",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx serve -l 3000"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}
